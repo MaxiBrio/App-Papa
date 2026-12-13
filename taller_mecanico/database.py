@@ -74,6 +74,11 @@ def inicializar_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_vehiculos_cliente ON vehiculos(cliente_id);
             CREATE INDEX IF NOT EXISTS idx_vehiculos_patente ON vehiculos(patente);
             CREATE INDEX IF NOT EXISTS idx_mantenciones_vehiculo ON mantenciones(vehiculo_id);
+
+            CREATE TABLE IF NOT EXISTS configuracion (
+            clave TEXT PRIMARY KEY,
+            valor TEXT NOT NULL
+             );
             """
         )
         # Migración automática si la base de datos ya existía sin editado_en
@@ -256,3 +261,23 @@ def respaldar_en_carpeta(carpeta_destino: str) -> Path:
     with conectar() as origen, sqlite3.connect(destino) as copia:
         origen.backup(copia)
     return destino
+
+# Agregar al final de database.py:
+
+def obtener_config(clave: str, defecto: str) -> str:
+    with conectar() as conn:
+        fila = conn.execute(
+            "SELECT valor FROM configuracion WHERE clave = ?", (clave,)
+        ).fetchone()
+        return fila["valor"] if fila else defecto
+
+
+def guardar_config(clave: str, valor: str) -> None:
+    with conectar() as conn:
+        conn.execute(
+            """
+            INSERT INTO configuracion (clave, valor) VALUES (?, ?)
+            ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor
+            """,
+            (clave, str(valor)),
+        )

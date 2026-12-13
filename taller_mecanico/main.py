@@ -22,119 +22,140 @@ import database as db
 from dialogs import DialogoCliente, DialogoMantencion, DialogoVehiculo
 from validators import formatear_pesos, formatear_telefono_visual
 
-ESTILO_TACTIL = """
-QWidget {
-    background-color: #F4F6F8;
-    color: #1A1A1A;
-    font-family: "Segoe UI", Arial;
-    font-size: 16px;
-}
-QLineEdit, QTextEdit, QDateEdit {
-    background-color: #FFFFFF;
-    border: 2px solid #B0BEC5;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 17px;
-}
-QLineEdit:focus, QTextEdit:focus, QDateEdit:focus {
-    border: 2px solid #1565C0;
-}
-QPushButton {
-    background-color: #FFFFFF;
-    border: 2px solid #90A4AE;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 15px;
-    font-weight: bold;
-    min-height: 46px;
-}
-QPushButton:pressed {
-    background-color: #CFD8DC;
-}
-QPushButton:disabled {
-    background-color: #ECEFF1;
-    color: #90A4AE;
-    border-color: #CFD8DC;
-}
-QPushButton:checked {
-    background-color: #1565C0;
-    color: #FFFFFF;
-    border-color: #0D47A1;
-}
-QPushButton#btnPrimario {
-    background-color: #2E7D32;
-    color: #FFFFFF;
-    border: none;
-}
-QPushButton#btnPrimario:pressed {
-    background-color: #1B5E20;
-}
-QPushButton#btnPrimario:disabled {
-    background-color: #A5D6A7;
-    color: #FFFFFF;
-}
-QPushButton#btnEditar {
-    background-color: #FFF8E1;
-    color: #E65100;
-    border: 2px solid #FB8C00;
-}
-QPushButton#btnEditar:disabled {
-    background-color: #ECEFF1;
-    color: #90A4AE;
-    border-color: #CFD8DC;
-}
-QPushButton#btnRespaldo {
-    background-color: #1565C0;
-    color: #FFFFFF;
-    border: none;
-}
-QPushButton#btnPeligro {
-    background-color: #FFFFFF;
-    color: #C62828;
-    border: 2px solid #C62828;
-}
-QPushButton#btnPeligro:disabled {
-    background-color: #ECEFF1;
-    color: #90A4AE;
-    border-color: #CFD8DC;
-}
-QListWidget {
-    background-color: #FFFFFF;
-    border: 2px solid #CFD8DC;
-    border-radius: 8px;
-    outline: 0;
-}
-QListWidget::item {
-    border-bottom: 1px solid #E0E0E0;
-    padding: 12px 10px;
-}
-QListWidget::item:selected {
-    background-color: #1565C0;
-    color: #FFFFFF;
-}
-QLabel#tituloSeccion {
-    font-size: 18px;
-    font-weight: bold;
-    color: #0D47A1;
-}
-QLabel#badgeEdicion {
-    background-color: #FFF3E0;
-    color: #BF360C;
-    border: 1px solid #FFCC80;
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 13px;
-    font-weight: bold;
-}
-QLabel#avisoOk {
-    background-color: #2E7D32;
-    color: #FFFFFF;
-    font-weight: bold;
-    padding: 10px 14px;
-    border-radius: 6px;
-}
-"""
+TAMANO_FUENTE_MIN = 12
+TAMANO_FUENTE_MAX = 24
+TAMANO_FUENTE_DEFECTO = 16
 
+
+def generar_estilo_tactil(tamano_base: int) -> str:
+    base = max(TAMANO_FUENTE_MIN, min(TAMANO_FUENTE_MAX, tamano_base))
+    input_sz = base + 1
+    btn_sz = max(12, base - 1)
+    titulo_sz = base + 2
+    badge_sz = max(11, base - 3)
+    estado_sz = max(12, base - 2)
+    alto_btn = max(44, base * 3 - 2)
+
+    return f"""
+    QWidget {{
+        background-color: #F4F6F8;
+        color: #1A1A1A;
+        font-family: "Segoe UI", Arial;
+        font-size: {base}px;
+    }}
+    QLineEdit, QTextEdit, QDateEdit {{
+        background-color: #FFFFFF;
+        border: 2px solid #B0BEC5;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: {input_sz}px;
+    }}
+    QLineEdit:focus, QTextEdit:focus, QDateEdit:focus {{
+        border: 2px solid #1565C0;
+    }}
+    QPushButton {{
+        background-color: #FFFFFF;
+        border: 2px solid #90A4AE;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: {btn_sz}px;
+        font-weight: bold;
+        min-height: {alto_btn}px;
+    }}
+    QPushButton:pressed {{
+        background-color: #CFD8DC;
+    }}
+    QPushButton:disabled {{
+        background-color: #ECEFF1;
+        color: #90A4AE;
+        border-color: #CFD8DC;
+    }}
+    QPushButton:checked {{
+        background-color: #1565C0;
+        color: #FFFFFF;
+        border-color: #0D47A1;
+    }}
+    QPushButton#btnPrimario {{
+        background-color: #2E7D32;
+        color: #FFFFFF;
+        border: none;
+    }}
+    QPushButton#btnPrimario:pressed {{
+        background-color: #1B5E20;
+    }}
+    QPushButton#btnPrimario:disabled {{
+        background-color: #A5D6A7;
+        color: #FFFFFF;
+    }}
+    QPushButton#btnEditar {{
+        background-color: #FFF8E1;
+        color: #E65100;
+        border: 2px solid #FB8C00;
+    }}
+    QPushButton#btnEditar:disabled {{
+        background-color: #ECEFF1;
+        color: #90A4AE;
+        border-color: #CFD8DC;
+    }}
+    QPushButton#btnRespaldo {{
+        background-color: #1565C0;
+        color: #FFFFFF;
+        border: none;
+    }}
+    QPushButton#btnPeligro {{
+        background-color: #FFFFFF;
+        color: #C62828;
+        border: 2px solid #C62828;
+    }}
+    QPushButton#btnPeligro:disabled {{
+        background-color: #ECEFF1;
+        color: #90A4AE;
+        border-color: #CFD8DC;
+    }}
+    QListWidget {{
+        background-color: #FFFFFF;
+        border: 2px solid #CFD8DC;
+        border-radius: 8px;
+        outline: 0;
+    }}
+    QListWidget::item {{
+        border-bottom: 1px solid #E0E0E0;
+        padding: 12px 10px;
+    }}
+    QListWidget::item:selected {{
+        background-color: #1565C0;
+        color: #FFFFFF;
+    }}
+    QLabel#tituloSeccion {{
+        font-size: {titulo_sz}px;
+        font-weight: bold;
+        color: #0D47A1;
+    }}
+    QLabel#tituloDialogo {{
+        font-size: {titulo_sz}px;
+        font-weight: bold;
+    }}
+    QLabel#lblEstado {{
+        font-size: {estado_sz}px;
+        font-weight: bold;
+    }}
+    QLabel#badgeEdicion {{
+        background-color: #FFF3E0;
+        color: #BF360C;
+        border: 1px solid #FFCC80;
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: {badge_sz}px;
+        font-weight: bold;
+    }}
+    QLabel#avisoOk {{
+        background-color: #2E7D32;
+        color: #FFFFFF;
+        font-weight: bold;
+        padding: 10px 14px;
+        border-radius: 6px;
+    }}
+    """
 
 def configurar_lista_tactil(lista: QListWidget) -> None:
     lista.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
@@ -167,7 +188,13 @@ class VentanaTaller(QMainWindow):
         self.vehiculo_actual = None
         self.mantencion_actual = None
 
+        try:
+            self.tamano_fuente = int(db.obtener_config("tamano_fuente", str(TAMANO_FUENTE_DEFECTO)))
+        except ValueError:
+            self.tamano_fuente = TAMANO_FUENTE_DEFECTO
+
         self._construir_interfaz()
+        self.aplicar_tamano_fuente(guardar=False)
         self.cargar_clientes()
 
     def _construir_interfaz(self) -> None:
@@ -202,6 +229,20 @@ class VentanaTaller(QMainWindow):
         barra_sup.addWidget(btn_limpiar, 1)
         barra_sup.addWidget(btn_nuevo_cliente, 2)
         barra_sup.addWidget(btn_respaldo, 2)
+        self.btn_fuente_menos = QPushButton("A-")
+        self.btn_fuente_menos.setToolTip("Achicar letra")
+        self.btn_fuente_menos.setMinimumHeight(52)
+        self.btn_fuente_menos.setMinimumWidth(62)
+        self.btn_fuente_menos.clicked.connect(lambda: self.cambiar_tamano_fuente(-2))
+
+        self.btn_fuente_mas = QPushButton("A+")
+        self.btn_fuente_mas.setToolTip("Agrandar letra")
+        self.btn_fuente_mas.setMinimumHeight(52)
+        self.btn_fuente_mas.setMinimumWidth(62)
+        self.btn_fuente_mas.clicked.connect(lambda: self.cambiar_tamano_fuente(2))
+
+        barra_sup.addWidget(self.btn_fuente_menos)
+        barra_sup.addWidget(self.btn_fuente_mas)
         raiz.addLayout(barra_sup)
 
         # Cuerpo principal: 2 columnas
@@ -649,6 +690,30 @@ class VentanaTaller(QMainWindow):
             self.cargar_mantenciones()
             self.mostrar_aviso("Mantención borrada del historial.")
 
+    def cambiar_tamano_fuente(self, delta: int) -> None:
+        nuevo = max(TAMANO_FUENTE_MIN, min(TAMANO_FUENTE_MAX, self.tamano_fuente + delta))
+        if nuevo == self.tamano_fuente:
+            return
+        self.tamano_fuente = nuevo
+        self.aplicar_tamano_fuente(guardar=True)
+        self.mostrar_aviso(f"Tamaño de letra ajustado a {self.tamano_fuente} px.")
+
+    def aplicar_tamano_fuente(self, guardar: bool = True) -> None:
+        app = QApplication.instance()
+        if app:
+            app.setStyleSheet(generar_estilo_tactil(self.tamano_fuente))
+
+        self.btn_fuente_menos.setEnabled(self.tamano_fuente > TAMANO_FUENTE_MIN)
+        self.btn_fuente_mas.setEnabled(self.tamano_fuente < TAMANO_FUENTE_MAX)
+
+        # Recalcula alto de filas en PyQt5 para evitar texto cortado al agrandar
+        self.lista_clientes.doItemsLayout()
+        self.lista_vehiculos.doItemsLayout()
+        self.lista_mantenciones.doItemsLayout()
+
+        if guardar:
+            db.guardar_config("tamano_fuente", str(self.tamano_fuente))
+
     # --- RESPALDO Y CIERRE ---
 
     def accion_respaldar_usb(self) -> None:
@@ -667,7 +732,6 @@ class VentanaTaller(QMainWindow):
 if __name__ == "__main__":
     db.inicializar_db()
     app = QApplication(sys.argv)
-    app.setStyleSheet(ESTILO_TACTIL)
     ventana = VentanaTaller()
     ventana.showMaximized()
     sys.exit(app.exec_())

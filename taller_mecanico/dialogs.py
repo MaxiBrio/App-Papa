@@ -66,7 +66,7 @@ class DialogoCliente(QDialog):
         self.input_rut.editingFinished.connect(self._autoformatear_rut)
 
         self.lbl_estado_rut = QLabel("")
-        self.lbl_estado_rut.setStyleSheet("font-size: 14px; font-weight: bold;")
+        self.lbl_estado_rut.setObjectName("lblEstado")
 
         # Teléfono: estrictamente hasta 9 números, sin espacios ni símbolos
         self.input_telefono = QLineEdit()
@@ -78,7 +78,7 @@ class DialogoCliente(QDialog):
         self.input_telefono.textChanged.connect(self._actualizar_estado_tel)
 
         self.lbl_estado_tel = QLabel("")
-        self.lbl_estado_tel.setStyleSheet("font-size: 14px; font-weight: bold;")
+        self.lbl_estado_tel.setObjectName("lblEstado")
 
         self.input_contacto = QLineEdit()
         self.input_contacto.setPlaceholderText("Encargado de flota (solo si es empresa)")
@@ -114,7 +114,7 @@ class DialogoCliente(QDialog):
         color = "#2E7D32" if es_valido else "#C62828"
         icono = "✓" if es_valido else "✗"
         self.lbl_estado_rut.setText(f"{icono} {mensaje}")
-        self.lbl_estado_rut.setStyleSheet(f"color: {color}; font-size: 14px; font-weight: bold;")
+        self.lbl_estado_rut.setStyleSheet(f"color: {color}; font-weight: bold;")
 
     def _actualizar_estado_tel(self, texto: str) -> None:
         largo = len(texto)
@@ -123,7 +123,7 @@ class DialogoCliente(QDialog):
             return
         if largo == 9:
             self.lbl_estado_tel.setText("✓ 9 / 9 números")
-            self.lbl_estado_tel.setStyleSheet("color: #2E7D32; font-size: 14px; font-weight: bold;")
+            self.lbl_estado_tel.setStyleSheet("color: #2E7D32; font-weight: bold;")
         else:
             faltan = 9 - largo
             self.lbl_estado_tel.setText(f"{largo} / 9 números (faltan {faltan})")
@@ -191,7 +191,7 @@ class DialogoVehiculo(QDialog):
         layout.setSpacing(14)
 
         lbl = QLabel(f"Cliente: {nombre_cliente}")
-        lbl.setStyleSheet("font-weight: bold; font-size: 18px;")
+        lbl.setObjectName("tituloDialogo")
         layout.addWidget(lbl)
 
         form = QFormLayout()
@@ -280,7 +280,7 @@ class DialogoMantencion(QDialog):
         layout.setSpacing(12)
 
         lbl = QLabel(f"Vehículo: {resumen_vehiculo}")
-        lbl.setStyleSheet("font-weight: bold; font-size: 18px;")
+        lbl.setObjectName("tituloDialogo")
         layout.addWidget(lbl)
 
         # Fecha con botones rápidos Ayer / Hoy
@@ -327,7 +327,7 @@ class DialogoMantencion(QDialog):
         self.input_costo.textChanged.connect(self._actualizar_vista_costo)
 
         self.lbl_vista_costo = QLabel("Monto a guardar: $0")
-        self.lbl_vista_costo.setStyleSheet("color: #0D47A1; font-size: 16px; font-weight: bold;")
+        self.lbl_vista_costo.setStyleSheet("color: #0D47A1; font-weight: bold;")
 
         form_num.addRow("Kilometraje:", self.input_km)
         form_num.addRow("Costo ($):", self.input_costo)
