@@ -368,14 +368,8 @@ class VentanaTaller(QMainWindow):
         self.btn_editar_mantencion.setEnabled(False)
         self.btn_editar_mantencion.clicked.connect(self.accion_editar_mantencion)
 
-        self.btn_borrar_mantencion = QPushButton("Borrar")
-        self.btn_borrar_mantencion.setObjectName("btnPeligro")
-        self.btn_borrar_mantencion.setEnabled(False)
-        self.btn_borrar_mantencion.clicked.connect(self.accion_borrar_mantencion)
-
         fila_acc_mant.addWidget(self.btn_nueva_mantencion, 2)
         fila_acc_mant.addWidget(self.btn_editar_mantencion, 2)
-        fila_acc_mant.addWidget(self.btn_borrar_mantencion, 1)
         col_der.addLayout(fila_acc_mant)
 
         self.lista_mantenciones = QListWidget()
@@ -438,7 +432,6 @@ class VentanaTaller(QMainWindow):
         self.btn_borrar_vehiculo.setEnabled(False)
         self.btn_nueva_mantencion.setEnabled(False)
         self.btn_editar_mantencion.setEnabled(False)
-        self.btn_borrar_mantencion.setEnabled(False)
 
         self.lbl_edit_cliente.setVisible(False)
         self.lbl_edit_vehiculo.setVisible(False)
@@ -474,7 +467,6 @@ class VentanaTaller(QMainWindow):
         self.btn_borrar_vehiculo.setEnabled(False)
         self.btn_nueva_mantencion.setEnabled(False)
         self.btn_editar_mantencion.setEnabled(False)
-        self.btn_borrar_mantencion.setEnabled(False)
         self.lbl_edit_vehiculo.setVisible(False)
         self.lbl_edit_mantencion.setVisible(False)
         self.lbl_mantenciones.setText("3. Historial de mantenciones")
@@ -530,7 +522,6 @@ class VentanaTaller(QMainWindow):
         self.lista_mantenciones.clear()
         self.mantencion_actual = None
         self.btn_editar_mantencion.setEnabled(False)
-        self.btn_borrar_mantencion.setEnabled(False)
         self.lbl_edit_mantencion.setVisible(False)
 
         if not actual:
@@ -557,7 +548,6 @@ class VentanaTaller(QMainWindow):
         self.lista_mantenciones.clear()
         self.mantencion_actual = None
         self.btn_editar_mantencion.setEnabled(False)
-        self.btn_borrar_mantencion.setEnabled(False)
         self.lbl_edit_mantencion.setVisible(False)
         if not self.vehiculo_actual:
             return
@@ -582,13 +572,11 @@ class VentanaTaller(QMainWindow):
         if not actual:
             self.mantencion_actual = None
             self.btn_editar_mantencion.setEnabled(False)
-            self.btn_borrar_mantencion.setEnabled(False)
             self.lbl_edit_mantencion.setVisible(False)
             return
 
         self.mantencion_actual = actual.data(Qt.UserRole)
         self.btn_editar_mantencion.setEnabled(True)
-        self.btn_borrar_mantencion.setEnabled(True)
         self._actualizar_badge_edicion(self.lbl_edit_mantencion, self.mantencion_actual.get("editado_en"))
 
     # --- ACCIONES CLIENTES ---
@@ -680,15 +668,6 @@ class VentanaTaller(QMainWindow):
             db.actualizar_mantencion(mantencion_id, **dlg.obtener_datos())
             self.cargar_mantenciones(seleccionar_id=mantencion_id)
             self.mostrar_aviso("Mantención actualizada.")
-
-    def accion_borrar_mantencion(self) -> None:
-        if not self.mantencion_actual:
-            return
-        fecha = formatear_fecha(self.mantencion_actual["fecha"])
-        if self._confirmar_borrado(f"¿Desea borrar la mantención del {fecha}?"):
-            db.desactivar_mantencion(self.mantencion_actual["id"])
-            self.cargar_mantenciones()
-            self.mostrar_aviso("Mantención borrada del historial.")
 
     def cambiar_tamano_fuente(self, delta: int) -> None:
         nuevo = max(TAMANO_FUENTE_MIN, min(TAMANO_FUENTE_MAX, self.tamano_fuente + delta))

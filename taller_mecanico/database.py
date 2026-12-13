@@ -235,12 +235,6 @@ def actualizar_mantencion(
             (fecha_iso, kilometraje, descripcion.strip(), costo, ahora_iso(), mantencion_id),
         )
 
-
-def desactivar_mantencion(mantencion_id: int) -> None:
-    with conectar() as conn:
-        conn.execute("UPDATE mantenciones SET activo = 0 WHERE id = ?", (mantencion_id,))
-
-
 # --- RESPALDOS ---
 
 def respaldo_automatico(max_copias: int = 30) -> None:
