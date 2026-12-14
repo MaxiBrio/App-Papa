@@ -1,11 +1,9 @@
 from PyQt5.QtCore import QDate, QRegularExpression
 from PyQt5.QtGui import QRegularExpressionValidator
 from PyQt5.QtWidgets import (
-    QButtonGroup,
     QDateEdit,
     QDialog,
     QFormLayout,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -34,27 +32,11 @@ class DialogoCliente(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        # Selector grande Persona / Empresa
-        fila_tipo = QHBoxLayout()
-        self.btn_persona = QPushButton("Persona")
-        self.btn_empresa = QPushButton("Empresa (Flota)")
-        for btn in (self.btn_persona, self.btn_empresa):
-            btn.setCheckable(True)
-            btn.setMinimumHeight(54)
-        self.btn_persona.setChecked(True)
-
-        self.grupo_tipo = QButtonGroup(self)
-        self.grupo_tipo.addButton(self.btn_persona)
-        self.grupo_tipo.addButton(self.btn_empresa)
-        fila_tipo.addWidget(self.btn_persona)
-        fila_tipo.addWidget(self.btn_empresa)
-        layout.addLayout(fila_tipo)
-
         form = QFormLayout()
         form.setSpacing(10)
 
         self.input_nombre = QLineEdit()
-        self.input_nombre.setPlaceholderText("Ej: Juan Pérez o Transportes Sur Ltda.")
+        self.input_nombre.setPlaceholderText("Ej: Juan Pérez")
 
         # RUT: solo dígitos, K, punto y guion
         self.input_rut = QLineEdit()
@@ -80,15 +62,11 @@ class DialogoCliente(QDialog):
         self.lbl_estado_tel = QLabel("")
         self.lbl_estado_tel.setObjectName("lblEstado")
 
-        self.input_contacto = QLineEdit()
-        self.input_contacto.setPlaceholderText("Encargado de flota (solo si es empresa)")
-
-        form.addRow("Nombre / Empresa:", self.input_nombre)
+        form.addRow("Nombre:", self.input_nombre)
         form.addRow("RUT:", self.input_rut)
         form.addRow("", self.lbl_estado_rut)
         form.addRow("Teléfono (9 dígitos):", self.input_telefono)
         form.addRow("", self.lbl_estado_tel)
-        form.addRow("Encargado:", self.input_contacto)
         layout.addLayout(form)
 
         if datos_iniciales:
@@ -97,14 +75,9 @@ class DialogoCliente(QDialog):
         layout.addLayout(self._crear_botones_accion())
 
     def _cargar_iniciales(self, datos: dict) -> None:
-        if datos.get("tipo") == "EMPRESA":
-            self.btn_empresa.setChecked(True)
-        else:
-            self.btn_persona.setChecked(True)
         self.input_nombre.setText(datos.get("nombre") or "")
         self.input_rut.setText(datos.get("rut") or "")
         self.input_telefono.setText(limpiar_telefono(datos.get("telefono") or ""))
-        self.input_contacto.setText(datos.get("contacto_flota") or "")
 
     def _actualizar_estado_rut(self, texto: str) -> None:
         if not texto.strip():
@@ -127,7 +100,7 @@ class DialogoCliente(QDialog):
         else:
             faltan = 9 - largo
             self.lbl_estado_tel.setText(f"{largo} / 9 números (faltan {faltan})")
-            self.lbl_estado_tel.setStyleSheet("color: #E65100; font-size: 14px; font-weight: bold;")
+            self.lbl_estado_tel.setStyleSheet("color: #E65100; font-weight: bold;")
 
     def _autoformatear_rut(self) -> None:
         texto = self.input_rut.text().strip()
@@ -151,7 +124,7 @@ class DialogoCliente(QDialog):
 
     def _validar_y_aceptar(self) -> None:
         if not self.input_nombre.text().strip():
-            QMessageBox.warning(self, "Falta información", "Escribe el nombre del cliente o empresa.")
+            QMessageBox.warning(self, "Falta información", "Escribe el nombre del cliente.")
             self.input_nombre.setFocus()
             return
 
@@ -172,11 +145,9 @@ class DialogoCliente(QDialog):
 
     def obtener_datos(self) -> dict:
         return {
-            "tipo": "EMPRESA" if self.btn_empresa.isChecked() else "PERSONA",
             "nombre": self.input_nombre.text(),
             "rut": self.input_rut.text(),
             "telefono": self.input_telefono.text(),
-            "contacto_flota": self.input_contacto.text(),
         }
 
 
@@ -261,15 +232,6 @@ class DialogoVehiculo(QDialog):
 
 
 class DialogoMantencion(QDialog):
-    TRABAJOS_RAPIDOS = [
-        "Cambio de aceite y filtros",
-        "Revisión / cambio de frenos",
-        "Afinamiento",
-        "Embrague",
-        "Revisión técnica",
-        "Tren delantero / suspensión",
-    ]
-
     def __init__(self, resumen_vehiculo: str, parent=None, datos_iniciales: dict | None = None):
         super().__init__(parent)
         self.es_edicion = datos_iniciales is not None
@@ -303,23 +265,24 @@ class DialogoMantencion(QDialog):
         fila_fecha.addWidget(btn_hoy, 1)
         layout.addLayout(fila_fecha)
 
-        # Descripción
+        # Descripción (obligatoria)
+        layout.addWidget(QLabel("Detalle de la mantención (* obligatorio):"))
         self.input_desc = QTextEdit()
-        self.input_desc.setPlaceholderText("Detalle del trabajo realizado...")
+        self.input_desc.setPlaceholderText("Detalle del trabajo realizado (obligatorio)...")
         self.input_desc.setMinimumHeight(100)
         layout.addWidget(self.input_desc)
 
-        # Kilometraje y Costo: estrictamente solo dígitos
+        # Kilometraje (opcional) y Costo (obligatorio)
         form_num = QFormLayout()
         self.input_km = QLineEdit()
-        self.input_km.setPlaceholderText("Solo números, ej: 125000")
+        self.input_km.setPlaceholderText("Opcional — solo números, ej: 125000")
         self.input_km.setMaxLength(7)
         self.input_km.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^[0-9]{0,7}$"), self)
         )
 
         self.input_costo = QLineEdit()
-        self.input_costo.setPlaceholderText("Solo números, ej: 65000")
+        self.input_costo.setPlaceholderText("Obligatorio — solo números, ej: 65000")
         self.input_costo.setMaxLength(9)
         self.input_costo.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^[0-9]{0,9}$"), self)
@@ -329,8 +292,8 @@ class DialogoMantencion(QDialog):
         self.lbl_vista_costo = QLabel("Monto a guardar: $0")
         self.lbl_vista_costo.setStyleSheet("color: #0D47A1; font-weight: bold;")
 
-        form_num.addRow("Kilometraje:", self.input_km)
-        form_num.addRow("Costo ($):", self.input_costo)
+        form_num.addRow("Kilometraje (opcional):", self.input_km)
+        form_num.addRow("Costo ($) *:", self.input_costo)
         form_num.addRow("", self.lbl_vista_costo)
         layout.addLayout(form_num)
 
@@ -363,21 +326,28 @@ class DialogoMantencion(QDialog):
     def _actualizar_vista_costo(self, texto: str) -> None:
         self.lbl_vista_costo.setText(f"Monto a guardar: {formatear_pesos(texto)}")
 
-    def _agregar_texto_rapido(self, texto: str) -> None:
-        actual = self.input_desc.toPlainText().strip()
-        nuevo = f"{actual}, {texto}" if actual else texto
-        self.input_desc.setPlainText(nuevo)
-
     def _validar(self) -> None:
         if not self.input_desc.toPlainText().strip():
-            QMessageBox.warning(self, "Falta información", "Indica qué mantención se realizó.")
+            QMessageBox.warning(
+                self, "Falta información", "Debes escribir la descripción del trabajo realizado."
+            )
+            self.input_desc.setFocus()
             return
+
+        costo_txt = self.input_costo.text().strip()
+        if not costo_txt or int(costo_txt) <= 0:
+            QMessageBox.warning(
+                self, "Falta información", "Debes ingresar el costo de la mantención (mayor a $0)."
+            )
+            self.input_costo.setFocus()
+            return
+
         self.accept()
 
     def obtener_datos(self) -> dict:
         return {
             "fecha_iso": self.input_fecha.date().toString("yyyy-MM-dd"),
             "kilometraje": int(self.input_km.text()) if self.input_km.text() else 0,
-            "descripcion": self.input_desc.toPlainText(),
-            "costo": int(self.input_costo.text()) if self.input_costo.text() else 0,
+            "descripcion": self.input_desc.toPlainText().strip(),
+            "costo": int(self.input_costo.text()),
         }

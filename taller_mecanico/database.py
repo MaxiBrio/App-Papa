@@ -17,6 +17,8 @@ BACKUP_DIR = obtener_carpeta_base() / "respaldos"
 def ahora_iso() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M")
 
+def hora_actual() -> str:
+    return datetime.now().strftime("%H:%M")
 
 def conectar() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
@@ -38,7 +40,7 @@ def inicializar_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS clientes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tipo TEXT NOT NULL CHECK (tipo IN ('PERSONA', 'EMPRESA')),
+                tipo TEXT NOT NULL DEFAULT 'PERSONA' CHECK (tipo IN ('PERSONA', 'EMPRESA')),
                 nombre TEXT NOT NULL,
                 rut TEXT DEFAULT '',
                 telefono TEXT DEFAULT '',
@@ -63,6 +65,7 @@ def inicializar_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 vehiculo_id INTEGER NOT NULL,
                 fecha TEXT NOT NULL,
+                hora TEXT DEFAULT '',
                 kilometraje INTEGER DEFAULT 0,
                 descripcion TEXT NOT NULL,
                 costo INTEGER DEFAULT 0,
@@ -76,29 +79,27 @@ def inicializar_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_mantenciones_vehiculo ON mantenciones(vehiculo_id);
 
             CREATE TABLE IF NOT EXISTS configuracion (
-            clave TEXT PRIMARY KEY,
-            valor TEXT NOT NULL
-             );
+                clave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            );
             """
         )
-        # Migración automática si la base de datos ya existía sin editado_en
         _asegurar_columna(conn, "clientes", "editado_en", "TEXT DEFAULT NULL")
         _asegurar_columna(conn, "vehiculos", "editado_en", "TEXT DEFAULT NULL")
-        _asegurar_columna(conn, "mantenciones", "editado_en", "TEXT DEFAULT NULL")
+        _asegurar_columna(conn, "mantenciones", "hora", "TEXT DEFAULT ''")
 
+# --- CLIENTES (SOLO PERSONAS) ---
 
-# --- CLIENTES ---
-
-def listar_clientes(filtro_tipo: str = "TODOS", busqueda: str = "") -> list[sqlite3.Row]:
+def listar_clientes(busqueda: str = "") -> list[sqlite3.Row]:
     texto = busqueda.strip().lower()
     patron = f"%{texto}%"
     query = """
-        SELECT c.id, c.tipo, c.nombre, c.rut, c.telefono, c.contacto_flota, c.editado_en,
+        SELECT c.id, c.nombre, c.rut, c.telefono, c.editado_en,
                (SELECT COUNT(*) FROM vehiculos v
                 WHERE v.cliente_id = c.id AND v.activo = 1) AS total_vehiculos
         FROM clientes c
         WHERE c.activo = 1
-          AND (? = 'TODOS' OR c.tipo = ?)
+          AND c.tipo = 'PERSONA'
           AND (
               ? = ''
               OR LOWER(c.nombre) LIKE ?
@@ -113,34 +114,30 @@ def listar_clientes(filtro_tipo: str = "TODOS", busqueda: str = "") -> list[sqli
         ORDER BY c.nombre ASC
     """
     with conectar() as conn:
-        return conn.execute(
-            query, (filtro_tipo, filtro_tipo, texto, patron, patron, patron)
-        ).fetchall()
+        return conn.execute(query, (texto, patron, patron, patron)).fetchall()
 
 
-def crear_cliente(tipo: str, nombre: str, rut: str, telefono: str, contacto_flota: str) -> int:
+def crear_cliente(nombre: str, rut: str, telefono: str) -> int:
     with conectar() as conn:
         cur = conn.execute(
             """
             INSERT INTO clientes (tipo, nombre, rut, telefono, contacto_flota)
-            VALUES (?, ?, ?, ?, ?)
+            VALUES ('PERSONA', ?, ?, ?, '')
             """,
-            (tipo, nombre.strip(), rut.strip(), telefono.strip(), contacto_flota.strip()),
+            (nombre.strip(), rut.strip(), telefono.strip()),
         )
         return cur.lastrowid
 
 
-def actualizar_cliente(
-    cliente_id: int, tipo: str, nombre: str, rut: str, telefono: str, contacto_flota: str
-) -> None:
+def actualizar_cliente(cliente_id: int, nombre: str, rut: str, telefono: str) -> None:
     with conectar() as conn:
         conn.execute(
             """
             UPDATE clientes
-            SET tipo = ?, nombre = ?, rut = ?, telefono = ?, contacto_flota = ?, editado_en = ?
+            SET tipo = 'PERSONA', nombre = ?, rut = ?, telefono = ?, contacto_flota = '', editado_en = ?
             WHERE id = ?
             """,
-            (tipo, nombre.strip(), rut.strip(), telefono.strip(), contacto_flota.strip(), ahora_iso(), cliente_id),
+            (nombre.strip(), rut.strip(), telefono.strip(), ahora_iso(), cliente_id),
         )
 
 
@@ -201,10 +198,10 @@ def listar_mantenciones(vehiculo_id: int) -> list[sqlite3.Row]:
     with conectar() as conn:
         return conn.execute(
             """
-            SELECT id, fecha, kilometraje, descripcion, costo, editado_en
+            SELECT id, fecha, hora, kilometraje, descripcion, costo, editado_en
             FROM mantenciones
             WHERE vehiculo_id = ? AND activo = 1
-            ORDER BY fecha DESC, id DESC
+            ORDER BY fecha DESC, hora DESC, id DESC
             """,
             (vehiculo_id,),
         ).fetchall()
@@ -214,13 +211,12 @@ def crear_mantencion(vehiculo_id: int, fecha_iso: str, kilometraje: int, descrip
     with conectar() as conn:
         cur = conn.execute(
             """
-            INSERT INTO mantenciones (vehiculo_id, fecha, kilometraje, descripcion, costo)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO mantenciones (vehiculo_id, fecha, hora, kilometraje, descripcion, costo)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (vehiculo_id, fecha_iso, kilometraje, descripcion.strip(), costo),
+            (vehiculo_id, fecha_iso, hora_actual(), kilometraje, descripcion.strip(), costo),
         )
         return cur.lastrowid
-
 
 def actualizar_mantencion(
     mantencion_id: int, fecha_iso: str, kilometraje: int, descripcion: str, costo: int
@@ -235,7 +231,8 @@ def actualizar_mantencion(
             (fecha_iso, kilometraje, descripcion.strip(), costo, ahora_iso(), mantencion_id),
         )
 
-# --- RESPALDOS ---
+
+# --- RESPALDO AUTOMÁTICO ---
 
 def respaldo_automatico(max_copias: int = 30) -> None:
     if not DB_PATH.exists():
@@ -250,13 +247,7 @@ def respaldo_automatico(max_copias: int = 30) -> None:
         antigua.unlink(missing_ok=True)
 
 
-def respaldar_en_carpeta(carpeta_destino: str) -> Path:
-    destino = Path(carpeta_destino) / f"respaldo_taller_{date.today().isoformat()}.db"
-    with conectar() as origen, sqlite3.connect(destino) as copia:
-        origen.backup(copia)
-    return destino
-
-# Agregar al final de database.py:
+# --- CONFIGURACIÓN ---
 
 def obtener_config(clave: str, defecto: str) -> str:
     with conectar() as conn:

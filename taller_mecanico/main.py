@@ -4,7 +4,6 @@ from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QApplication,
-    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -70,11 +69,6 @@ def generar_estilo_tactil(tamano_base: int) -> str:
         color: #90A4AE;
         border-color: #CFD8DC;
     }}
-    QPushButton:checked {{
-        background-color: #1565C0;
-        color: #FFFFFF;
-        border-color: #0D47A1;
-    }}
     QPushButton#btnPrimario {{
         background-color: #2E7D32;
         color: #FFFFFF;
@@ -96,11 +90,6 @@ def generar_estilo_tactil(tamano_base: int) -> str:
         background-color: #ECEFF1;
         color: #90A4AE;
         border-color: #CFD8DC;
-    }}
-    QPushButton#btnRespaldo {{
-        background-color: #1565C0;
-        color: #FFFFFF;
-        border: none;
     }}
     QPushButton#btnPeligro {{
         background-color: #FFFFFF;
@@ -157,6 +146,7 @@ def generar_estilo_tactil(tamano_base: int) -> str:
     }}
     """
 
+
 def configurar_lista_tactil(lista: QListWidget) -> None:
     lista.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
     lista.setWordWrap(True)
@@ -183,7 +173,6 @@ class VentanaTaller(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Control de Taller Mecánico")
-        self.filtro_tipo = "TODOS"
         self.cliente_actual = None
         self.vehiculo_actual = None
         self.mantencion_actual = None
@@ -204,7 +193,7 @@ class VentanaTaller(QMainWindow):
         raiz.setContentsMargins(12, 12, 12, 12)
         raiz.setSpacing(10)
 
-        # Barra superior
+        # Barra superior (solo buscador y tamaño de letra)
         barra_sup = QHBoxLayout()
         self.input_buscar = QLineEdit()
         self.input_buscar.setPlaceholderText("Buscar por nombre, RUT o patente...")
@@ -215,20 +204,6 @@ class VentanaTaller(QMainWindow):
         btn_limpiar.setMinimumHeight(52)
         btn_limpiar.clicked.connect(lambda: self.input_buscar.clear())
 
-        btn_nuevo_cliente = QPushButton("+ Nuevo Cliente")
-        btn_nuevo_cliente.setObjectName("btnPrimario")
-        btn_nuevo_cliente.setMinimumHeight(52)
-        btn_nuevo_cliente.clicked.connect(self.accion_nuevo_cliente)
-
-        btn_respaldo = QPushButton("Guardar Copia (USB)")
-        btn_respaldo.setObjectName("btnRespaldo")
-        btn_respaldo.setMinimumHeight(52)
-        btn_respaldo.clicked.connect(self.accion_respaldar_usb)
-
-        barra_sup.addWidget(self.input_buscar, 4)
-        barra_sup.addWidget(btn_limpiar, 1)
-        barra_sup.addWidget(btn_nuevo_cliente, 2)
-        barra_sup.addWidget(btn_respaldo, 2)
         self.btn_fuente_menos = QPushButton("A-")
         self.btn_fuente_menos.setToolTip("Achicar letra")
         self.btn_fuente_menos.setMinimumHeight(52)
@@ -241,6 +216,8 @@ class VentanaTaller(QMainWindow):
         self.btn_fuente_mas.setMinimumWidth(62)
         self.btn_fuente_mas.clicked.connect(lambda: self.cambiar_tamano_fuente(2))
 
+        barra_sup.addWidget(self.input_buscar, 6)
+        barra_sup.addWidget(btn_limpiar, 1)
         barra_sup.addWidget(self.btn_fuente_menos)
         barra_sup.addWidget(self.btn_fuente_mas)
         raiz.addLayout(barra_sup)
@@ -264,20 +241,12 @@ class VentanaTaller(QMainWindow):
         cab_cli.addWidget(self.lbl_edit_cliente)
         col_izq.addLayout(cab_cli)
 
-        fila_filtros = QHBoxLayout()
-        self.btn_todos = QPushButton("Todos")
-        self.btn_personas = QPushButton("Personas")
-        self.btn_empresas = QPushButton("Empresas")
-        for btn, valor in (
-            (self.btn_todos, "TODOS"),
-            (self.btn_personas, "PERSONA"),
-            (self.btn_empresas, "EMPRESA"),
-        ):
-            btn.setCheckable(True)
-            btn.clicked.connect(lambda _, v=valor: self.cambiar_filtro(v))
-            fila_filtros.addWidget(btn)
-        self.btn_todos.setChecked(True)
-        col_izq.addLayout(fila_filtros)
+        # Botón Agregar Cliente arriba de Editar y Borrar
+        btn_nuevo_cliente = QPushButton("+ Agregar Cliente")
+        btn_nuevo_cliente.setObjectName("btnPrimario")
+        btn_nuevo_cliente.setMinimumHeight(52)
+        btn_nuevo_cliente.clicked.connect(self.accion_nuevo_cliente)
+        col_izq.addWidget(btn_nuevo_cliente)
 
         fila_acc_cli = QHBoxLayout()
         fila_acc_cli.setSpacing(10)
@@ -368,8 +337,8 @@ class VentanaTaller(QMainWindow):
         self.btn_editar_mantencion.setEnabled(False)
         self.btn_editar_mantencion.clicked.connect(self.accion_editar_mantencion)
 
-        fila_acc_mant.addWidget(self.btn_nueva_mantencion, 2)
-        fila_acc_mant.addWidget(self.btn_editar_mantencion, 2)
+        fila_acc_mant.addWidget(self.btn_nueva_mantencion, 1)
+        fila_acc_mant.addWidget(self.btn_editar_mantencion, 1)
         col_der.addLayout(fila_acc_mant)
 
         self.lista_mantenciones = QListWidget()
@@ -408,13 +377,6 @@ class VentanaTaller(QMainWindow):
         self.lbl_aviso.setVisible(True)
         QTimer.singleShot(3500, lambda: self.lbl_aviso.setVisible(False))
 
-    def cambiar_filtro(self, valor: str) -> None:
-        self.filtro_tipo = valor
-        self.btn_todos.setChecked(valor == "TODOS")
-        self.btn_personas.setChecked(valor == "PERSONA")
-        self.btn_empresas.setChecked(valor == "EMPRESA")
-        self.cargar_clientes()
-
     # --- CARGA DE LISTAS ---
 
     def cargar_clientes(self, seleccionar_id: int | None = None) -> None:
@@ -439,15 +401,14 @@ class VentanaTaller(QMainWindow):
         self.lbl_vehiculos.setText("2. Vehículos del cliente")
         self.lbl_mantenciones.setText("3. Historial de mantenciones")
 
-        clientes = db.listar_clientes(self.filtro_tipo, self.input_buscar.text())
+        clientes = db.listar_clientes(self.input_buscar.text())
         item_objetivo = None
         for c in clientes:
-            etiqueta = "EMPRESA" if c["tipo"] == "EMPRESA" else "PERSONA"
             cant = c["total_vehiculos"]
             unidad = "vehículo" if cant == 1 else "vehículos"
             tel = f" | Tel: {formatear_telefono_visual(c['telefono'])}" if c["telefono"] else ""
             editado = f"\nEditado: {formatear_fecha_hora(c['editado_en'])}" if c["editado_en"] else ""
-            texto = f"{c['nombre']}\n[{etiqueta}]  {cant} {unidad}{tel}{editado}"
+            texto = f"{c['nombre']}\n{cant} {unidad}{tel}{editado}"
             item = QListWidgetItem(texto)
             item.setData(Qt.UserRole, dict(c))
             self.lista_clientes.addItem(item)
@@ -485,12 +446,7 @@ class VentanaTaller(QMainWindow):
         self.btn_nuevo_vehiculo.setEnabled(True)
         self._actualizar_badge_edicion(self.lbl_edit_cliente, self.cliente_actual.get("editado_en"))
 
-        contacto = (
-            f" (Enc.: {self.cliente_actual['contacto_flota']})"
-            if self.cliente_actual["contacto_flota"]
-            else ""
-        )
-        self.lbl_vehiculos.setText(f"2. Vehículos de {self.cliente_actual['nombre']}{contacto}")
+        self.lbl_vehiculos.setText(f"2. Vehículos de {self.cliente_actual['nombre']}")
         self.cargar_vehiculos()
 
     def cargar_vehiculos(self, seleccionar_id: int | None = None) -> None:
@@ -555,10 +511,11 @@ class VentanaTaller(QMainWindow):
         item_objetivo = None
         for m in db.listar_mantenciones(self.vehiculo_actual["id"]):
             fecha = formatear_fecha(m["fecha"])
+            hora = f" {m['hora']}" if m["hora"] else ""
             km = f"{m['kilometraje']:,} km".replace(",", ".") if m["kilometraje"] else "Sin km"
             costo = formatear_pesos(m["costo"]) if m["costo"] else "Sin costo"
             editado = f"  |  Editado: {formatear_fecha_hora(m['editado_en'])}" if m["editado_en"] else ""
-            texto = f"{fecha}  |  {km}  |  {costo}{editado}\n{m['descripcion']}"
+            texto = f"{fecha}{hora}  |  {km}  |  {costo}{editado}\n{m['descripcion']}"
             item = QListWidgetItem(texto)
             item.setData(Qt.UserRole, dict(m))
             self.lista_mantenciones.addItem(item)
@@ -669,6 +626,8 @@ class VentanaTaller(QMainWindow):
             self.cargar_mantenciones(seleccionar_id=mantencion_id)
             self.mostrar_aviso("Mantención actualizada.")
 
+    # --- TAMAÑO DE FUENTE ---
+
     def cambiar_tamano_fuente(self, delta: int) -> None:
         nuevo = max(TAMANO_FUENTE_MIN, min(TAMANO_FUENTE_MAX, self.tamano_fuente + delta))
         if nuevo == self.tamano_fuente:
@@ -685,7 +644,6 @@ class VentanaTaller(QMainWindow):
         self.btn_fuente_menos.setEnabled(self.tamano_fuente > TAMANO_FUENTE_MIN)
         self.btn_fuente_mas.setEnabled(self.tamano_fuente < TAMANO_FUENTE_MAX)
 
-        # Recalcula alto de filas en PyQt5 para evitar texto cortado al agrandar
         self.lista_clientes.doItemsLayout()
         self.lista_vehiculos.doItemsLayout()
         self.lista_mantenciones.doItemsLayout()
@@ -693,15 +651,7 @@ class VentanaTaller(QMainWindow):
         if guardar:
             db.guardar_config("tamano_fuente", str(self.tamano_fuente))
 
-    # --- RESPALDO Y CIERRE ---
-
-    def accion_respaldar_usb(self) -> None:
-        carpeta = QFileDialog.getExistingDirectory(
-            self, "Seleccione el Pendrive o carpeta para guardar la copia"
-        )
-        if carpeta:
-            archivo = db.respaldar_en_carpeta(carpeta)
-            self.mostrar_aviso(f"Copia guardada en: {archivo.name}")
+    # --- CIERRE ---
 
     def closeEvent(self, event) -> None:
         db.respaldo_automatico()
