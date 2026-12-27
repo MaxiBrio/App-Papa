@@ -36,11 +36,11 @@ class DialogoCliente(QDialog):
         form.setSpacing(10)
 
         self.input_nombre = QLineEdit()
-        self.input_nombre.setPlaceholderText("Ej: Juan Pérez")
+        self.input_nombre.setPlaceholderText("Obligatorio — ej: Juan Pérez")
 
-        # RUT: solo dígitos, K, punto y guion
+        # RUT opcional: si se escribe, valida Módulo 11
         self.input_rut = QLineEdit()
-        self.input_rut.setPlaceholderText("Ej: 12345678-9 (sin puntos también sirve)")
+        self.input_rut.setPlaceholderText("Opcional — ej: 12345678-9")
         self.input_rut.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^[0-9kK.\-]{0,12}$"), self)
         )
@@ -50,9 +50,9 @@ class DialogoCliente(QDialog):
         self.lbl_estado_rut = QLabel("")
         self.lbl_estado_rut.setObjectName("lblEstado")
 
-        # Teléfono: estrictamente hasta 9 números, sin espacios ni símbolos
+        # Teléfono opcional: estrictamente hasta 9 números
         self.input_telefono = QLineEdit()
-        self.input_telefono.setPlaceholderText("Solo 9 números, ej: 987654321")
+        self.input_telefono.setPlaceholderText("Opcional — solo 9 números, ej: 987654321")
         self.input_telefono.setMaxLength(9)
         self.input_telefono.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^[0-9]{0,9}$"), self)
@@ -62,10 +62,10 @@ class DialogoCliente(QDialog):
         self.lbl_estado_tel = QLabel("")
         self.lbl_estado_tel.setObjectName("lblEstado")
 
-        form.addRow("Nombre:", self.input_nombre)
-        form.addRow("RUT:", self.input_rut)
+        form.addRow("Nombre *:", self.input_nombre)
+        form.addRow("RUT (opcional):", self.input_rut)
         form.addRow("", self.lbl_estado_rut)
-        form.addRow("Teléfono (9 dígitos):", self.input_telefono)
+        form.addRow("Teléfono (opcional):", self.input_telefono)
         form.addRow("", self.lbl_estado_tel)
         layout.addLayout(form)
 
@@ -128,11 +128,12 @@ class DialogoCliente(QDialog):
             self.input_nombre.setFocus()
             return
 
-        rut_ok, msg_rut = validar_rut(self.input_rut.text())
-        if not rut_ok:
-            QMessageBox.warning(self, "RUT inválido", msg_rut)
-            self.input_rut.setFocus()
-            return
+        if self.input_rut.text().strip():
+            rut_ok, msg_rut = validar_rut(self.input_rut.text())
+            if not rut_ok:
+                QMessageBox.warning(self, "RUT inválido", msg_rut)
+                self.input_rut.setFocus()
+                return
 
         tel_ok, msg_tel = validar_telefono(self.input_telefono.text())
         if not tel_ok:
@@ -266,13 +267,13 @@ class DialogoMantencion(QDialog):
         layout.addLayout(fila_fecha)
 
         # Descripción (obligatoria)
-        layout.addWidget(QLabel("Detalle de la mantención (* obligatorio):"))
+        layout.addWidget(QLabel("Descripción del trabajo (* obligatorio):"))
         self.input_desc = QTextEdit()
         self.input_desc.setPlaceholderText("Detalle del trabajo realizado (obligatorio)...")
         self.input_desc.setMinimumHeight(100)
         layout.addWidget(self.input_desc)
 
-        # Kilometraje (opcional) y Costo (obligatorio)
+        # Kilometraje y Costo (ambos opcionales, solo dígitos)
         form_num = QFormLayout()
         self.input_km = QLineEdit()
         self.input_km.setPlaceholderText("Opcional — solo números, ej: 125000")
@@ -282,18 +283,18 @@ class DialogoMantencion(QDialog):
         )
 
         self.input_costo = QLineEdit()
-        self.input_costo.setPlaceholderText("Obligatorio — solo números, ej: 65000")
+        self.input_costo.setPlaceholderText("Opcional — solo números, ej: 65000")
         self.input_costo.setMaxLength(9)
         self.input_costo.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^[0-9]{0,9}$"), self)
         )
         self.input_costo.textChanged.connect(self._actualizar_vista_costo)
 
-        self.lbl_vista_costo = QLabel("Monto a guardar: $0")
+        self.lbl_vista_costo = QLabel("Monto a guardar: Sin costo")
         self.lbl_vista_costo.setStyleSheet("color: #0D47A1; font-weight: bold;")
 
         form_num.addRow("Kilometraje (opcional):", self.input_km)
-        form_num.addRow("Costo ($) *:", self.input_costo)
+        form_num.addRow("Costo ($) (opcional):", self.input_costo)
         form_num.addRow("", self.lbl_vista_costo)
         layout.addLayout(form_num)
 
@@ -324,7 +325,10 @@ class DialogoMantencion(QDialog):
         self._actualizar_vista_costo(self.input_costo.text())
 
     def _actualizar_vista_costo(self, texto: str) -> None:
-        self.lbl_vista_costo.setText(f"Monto a guardar: {formatear_pesos(texto)}")
+        if not texto.strip() or int(texto) == 0:
+            self.lbl_vista_costo.setText("Monto a guardar: Sin costo")
+        else:
+            self.lbl_vista_costo.setText(f"Monto a guardar: {formatear_pesos(texto)}")
 
     def _validar(self) -> None:
         if not self.input_desc.toPlainText().strip():
@@ -333,15 +337,6 @@ class DialogoMantencion(QDialog):
             )
             self.input_desc.setFocus()
             return
-
-        costo_txt = self.input_costo.text().strip()
-        if not costo_txt or int(costo_txt) <= 0:
-            QMessageBox.warning(
-                self, "Falta información", "Debes ingresar el costo de la mantención (mayor a $0)."
-            )
-            self.input_costo.setFocus()
-            return
-
         self.accept()
 
     def obtener_datos(self) -> dict:
@@ -349,5 +344,5 @@ class DialogoMantencion(QDialog):
             "fecha_iso": self.input_fecha.date().toString("yyyy-MM-dd"),
             "kilometraje": int(self.input_km.text()) if self.input_km.text() else 0,
             "descripcion": self.input_desc.toPlainText().strip(),
-            "costo": int(self.input_costo.text()),
+            "costo": int(self.input_costo.text()) if self.input_costo.text() else 0,
         }

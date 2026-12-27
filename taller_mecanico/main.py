@@ -31,7 +31,6 @@ def generar_estilo_tactil(tamano_base: int) -> str:
     input_sz = base + 1
     btn_sz = max(12, base - 1)
     titulo_sz = base + 2
-    badge_sz = max(11, base - 3)
     estado_sz = max(12, base - 2)
     alto_btn = max(44, base * 3 - 2)
 
@@ -128,15 +127,6 @@ def generar_estilo_tactil(tamano_base: int) -> str:
         font-size: {estado_sz}px;
         font-weight: bold;
     }}
-    QLabel#badgeEdicion {{
-        background-color: #FFF3E0;
-        color: #BF360C;
-        border: 1px solid #FFCC80;
-        border-radius: 6px;
-        padding: 4px 10px;
-        font-size: {badge_sz}px;
-        font-weight: bold;
-    }}
     QLabel#avisoOk {{
         background-color: #2E7D32;
         color: #FFFFFF;
@@ -158,15 +148,6 @@ def formatear_fecha(fecha_iso: str) -> str:
         return datetime.strptime(fecha_iso, "%Y-%m-%d").strftime("%d/%m/%Y")
     except ValueError:
         return fecha_iso
-
-
-def formatear_fecha_hora(fecha_hora_iso: str | None) -> str:
-    if not fecha_hora_iso:
-        return ""
-    try:
-        return datetime.strptime(fecha_hora_iso, "%Y-%m-%d %H:%M").strftime("%d/%m/%Y %H:%M")
-    except ValueError:
-        return fecha_hora_iso
 
 
 class VentanaTaller(QMainWindow):
@@ -230,16 +211,9 @@ class VentanaTaller(QMainWindow):
         col_izq = QVBoxLayout()
         col_izq.setSpacing(8)
 
-        cab_cli = QHBoxLayout()
         lbl_clientes = QLabel("1. Clientes")
         lbl_clientes.setObjectName("tituloSeccion")
-        self.lbl_edit_cliente = QLabel("")
-        self.lbl_edit_cliente.setObjectName("badgeEdicion")
-        self.lbl_edit_cliente.setVisible(False)
-        cab_cli.addWidget(lbl_clientes)
-        cab_cli.addStretch()
-        cab_cli.addWidget(self.lbl_edit_cliente)
-        col_izq.addLayout(cab_cli)
+        col_izq.addWidget(lbl_clientes)
 
         # Botón Agregar Cliente arriba de Editar y Borrar
         btn_nuevo_cliente = QPushButton("+ Agregar Cliente")
@@ -275,16 +249,9 @@ class VentanaTaller(QMainWindow):
         col_der.setSpacing(8)
 
         # Panel Vehículos
-        cab_veh = QHBoxLayout()
         self.lbl_vehiculos = QLabel("2. Vehículos del cliente")
         self.lbl_vehiculos.setObjectName("tituloSeccion")
-        self.lbl_edit_vehiculo = QLabel("")
-        self.lbl_edit_vehiculo.setObjectName("badgeEdicion")
-        self.lbl_edit_vehiculo.setVisible(False)
-        cab_veh.addWidget(self.lbl_vehiculos)
-        cab_veh.addStretch()
-        cab_veh.addWidget(self.lbl_edit_vehiculo)
-        col_der.addLayout(cab_veh)
+        col_der.addWidget(self.lbl_vehiculos)
 
         fila_acc_veh = QHBoxLayout()
         fila_acc_veh.setSpacing(10)
@@ -314,16 +281,9 @@ class VentanaTaller(QMainWindow):
         col_der.addWidget(self.lista_vehiculos, 4)
 
         # Panel Mantenciones
-        cab_mant = QHBoxLayout()
         self.lbl_mantenciones = QLabel("3. Historial de mantenciones")
         self.lbl_mantenciones.setObjectName("tituloSeccion")
-        self.lbl_edit_mantencion = QLabel("")
-        self.lbl_edit_mantencion.setObjectName("badgeEdicion")
-        self.lbl_edit_mantencion.setVisible(False)
-        cab_mant.addWidget(self.lbl_mantenciones)
-        cab_mant.addStretch()
-        cab_mant.addWidget(self.lbl_edit_mantencion)
-        col_der.addLayout(cab_mant)
+        col_der.addWidget(self.lbl_mantenciones)
 
         fila_acc_mant = QHBoxLayout()
         fila_acc_mant.setSpacing(10)
@@ -354,13 +314,6 @@ class VentanaTaller(QMainWindow):
         self.lbl_aviso.setObjectName("avisoOk")
         self.lbl_aviso.setVisible(False)
         raiz.addWidget(self.lbl_aviso)
-
-    def _actualizar_badge_edicion(self, etiqueta: QLabel, fecha_hora_iso: str | None) -> None:
-        if fecha_hora_iso:
-            etiqueta.setText(f"Editado: {formatear_fecha_hora(fecha_hora_iso)}")
-            etiqueta.setVisible(True)
-        else:
-            etiqueta.setVisible(False)
 
     def _confirmar_borrado(self, mensaje: str) -> bool:
         caja = QMessageBox(self)
@@ -395,9 +348,6 @@ class VentanaTaller(QMainWindow):
         self.btn_nueva_mantencion.setEnabled(False)
         self.btn_editar_mantencion.setEnabled(False)
 
-        self.lbl_edit_cliente.setVisible(False)
-        self.lbl_edit_vehiculo.setVisible(False)
-        self.lbl_edit_mantencion.setVisible(False)
         self.lbl_vehiculos.setText("2. Vehículos del cliente")
         self.lbl_mantenciones.setText("3. Historial de mantenciones")
 
@@ -407,8 +357,7 @@ class VentanaTaller(QMainWindow):
             cant = c["total_vehiculos"]
             unidad = "vehículo" if cant == 1 else "vehículos"
             tel = f" | Tel: {formatear_telefono_visual(c['telefono'])}" if c["telefono"] else ""
-            editado = f"\nEditado: {formatear_fecha_hora(c['editado_en'])}" if c["editado_en"] else ""
-            texto = f"{c['nombre']}\n{cant} {unidad}{tel}{editado}"
+            texto = f"{c['nombre']}\n{cant} {unidad}{tel}"
             item = QListWidgetItem(texto)
             item.setData(Qt.UserRole, dict(c))
             self.lista_clientes.addItem(item)
@@ -428,8 +377,6 @@ class VentanaTaller(QMainWindow):
         self.btn_borrar_vehiculo.setEnabled(False)
         self.btn_nueva_mantencion.setEnabled(False)
         self.btn_editar_mantencion.setEnabled(False)
-        self.lbl_edit_vehiculo.setVisible(False)
-        self.lbl_edit_mantencion.setVisible(False)
         self.lbl_mantenciones.setText("3. Historial de mantenciones")
 
         if not actual:
@@ -437,14 +384,12 @@ class VentanaTaller(QMainWindow):
             self.btn_editar_cliente.setEnabled(False)
             self.btn_borrar_cliente.setEnabled(False)
             self.btn_nuevo_vehiculo.setEnabled(False)
-            self.lbl_edit_cliente.setVisible(False)
             return
 
         self.cliente_actual = actual.data(Qt.UserRole)
         self.btn_editar_cliente.setEnabled(True)
         self.btn_borrar_cliente.setEnabled(True)
         self.btn_nuevo_vehiculo.setEnabled(True)
-        self._actualizar_badge_edicion(self.lbl_edit_cliente, self.cliente_actual.get("editado_en"))
 
         self.lbl_vehiculos.setText(f"2. Vehículos de {self.cliente_actual['nombre']}")
         self.cargar_vehiculos()
@@ -461,8 +406,7 @@ class VentanaTaller(QMainWindow):
         item_objetivo = None
         for v in vehiculos:
             anio = f" ({v['anio']})" if v["anio"] else ""
-            editado = f"  |  Editado: {formatear_fecha_hora(v['editado_en'])}" if v["editado_en"] else ""
-            texto = f"{v['patente']}  —  {v['marca']} {v['modelo']}{anio}{editado}"
+            texto = f"{v['patente']}  —  {v['marca']} {v['modelo']}{anio}"
             item = QListWidgetItem(texto)
             item.setData(Qt.UserRole, dict(v))
             self.lista_vehiculos.addItem(item)
@@ -478,21 +422,18 @@ class VentanaTaller(QMainWindow):
         self.lista_mantenciones.clear()
         self.mantencion_actual = None
         self.btn_editar_mantencion.setEnabled(False)
-        self.lbl_edit_mantencion.setVisible(False)
 
         if not actual:
             self.vehiculo_actual = None
             self.btn_editar_vehiculo.setEnabled(False)
             self.btn_borrar_vehiculo.setEnabled(False)
             self.btn_nueva_mantencion.setEnabled(False)
-            self.lbl_edit_vehiculo.setVisible(False)
             return
 
         self.vehiculo_actual = actual.data(Qt.UserRole)
         self.btn_editar_vehiculo.setEnabled(True)
         self.btn_borrar_vehiculo.setEnabled(True)
         self.btn_nueva_mantencion.setEnabled(True)
-        self._actualizar_badge_edicion(self.lbl_edit_vehiculo, self.vehiculo_actual.get("editado_en"))
 
         self.lbl_mantenciones.setText(
             f"3. Mantenciones de {self.vehiculo_actual['patente']} "
@@ -504,18 +445,17 @@ class VentanaTaller(QMainWindow):
         self.lista_mantenciones.clear()
         self.mantencion_actual = None
         self.btn_editar_mantencion.setEnabled(False)
-        self.lbl_edit_mantencion.setVisible(False)
         if not self.vehiculo_actual:
             return
 
         item_objetivo = None
         for m in db.listar_mantenciones(self.vehiculo_actual["id"]):
             fecha = formatear_fecha(m["fecha"])
-            hora = f" {m['hora']}" if m["hora"] else ""
+            hora_val = m["hora"] if "hora" in m.keys() else ""
+            hora = f" {hora_val}" if hora_val else ""
             km = f"{m['kilometraje']:,} km".replace(",", ".") if m["kilometraje"] else "Sin km"
             costo = formatear_pesos(m["costo"]) if m["costo"] else "Sin costo"
-            editado = f"  |  Editado: {formatear_fecha_hora(m['editado_en'])}" if m["editado_en"] else ""
-            texto = f"{fecha}{hora}  |  {km}  |  {costo}{editado}\n{m['descripcion']}"
+            texto = f"{fecha}{hora}  |  {km}  |  {costo}\n{m['descripcion']}"
             item = QListWidgetItem(texto)
             item.setData(Qt.UserRole, dict(m))
             self.lista_mantenciones.addItem(item)
@@ -529,12 +469,10 @@ class VentanaTaller(QMainWindow):
         if not actual:
             self.mantencion_actual = None
             self.btn_editar_mantencion.setEnabled(False)
-            self.lbl_edit_mantencion.setVisible(False)
             return
 
         self.mantencion_actual = actual.data(Qt.UserRole)
         self.btn_editar_mantencion.setEnabled(True)
-        self._actualizar_badge_edicion(self.lbl_edit_mantencion, self.mantencion_actual.get("editado_en"))
 
     # --- ACCIONES CLIENTES ---
 
